@@ -14,6 +14,16 @@ import { setCellValue } from "./cell";
 import { valueShowEs } from "./format";
 import { normalizeSelection, scrollToHighlightCell } from "./selection";
 
+// PATCH(karahan-excel): Turkish case folding. i, ı, I and İ are one letter in case-insensitive
+// find/replace; the native toLowerCase turns "İ" into "i̇" and /i/i does not match "İ".
+function trFold(s: string): string {
+  return s.replace(/[İIı]/g, "i").toLowerCase();
+}
+
+function trCaseRegExp(pattern: string): RegExp {
+  return new RegExp(pattern.replace(/[iıIİ]/g, "[iıIİ]"), "ig");
+}
+
 export function getSearchIndexArr(
   searchText: string,
   range: {
@@ -64,8 +74,8 @@ export function getSearchIndexArr(
                   }
                 }
               } else {
-                const txt = searchText.toLowerCase();
-                if (txt === value.toLowerCase()) {
+                const txt = trFold(searchText);
+                if (txt === trFold(value)) {
                   if (!(`${r}_${c}` in obj)) {
                     _.set(obj, `${r}_${c}`, 0);
                     arr.push({ r, c });
@@ -79,7 +89,7 @@ export function getSearchIndexArr(
               if (caseCheck) {
                 reg = new RegExp(getRegExpStr(searchText), "g");
               } else {
-                reg = new RegExp(getRegExpStr(searchText), "ig");
+                reg = trCaseRegExp(getRegExpStr(searchText));
               }
 
               if (reg.test(value)) {
@@ -97,7 +107,7 @@ export function getSearchIndexArr(
                   }
                 }
               } else {
-                if (~value.toLowerCase().indexOf(searchText.toLowerCase())) {
+                if (~trFold(value).indexOf(trFold(searchText))) {
                   if (!(`${r}_${c}` in obj)) {
                     _.set(obj, `${r}_${c}`, 0);
                     arr.push({ r, c });
@@ -472,7 +482,7 @@ export function replace(
     if (checkModes.caseCheck) {
       reg = new RegExp(getRegExpStr(searchText), "g");
     } else {
-      reg = new RegExp(getRegExpStr(searchText), "ig");
+      reg = trCaseRegExp(getRegExpStr(searchText));
     }
 
     r = searchIndexArr[count].r;
@@ -572,7 +582,7 @@ export function replaceAll(
     if (checkModes.caseCheck) {
       reg = new RegExp(getRegExpStr(searchText), "g");
     } else {
-      reg = new RegExp(getRegExpStr(searchText), "ig");
+      reg = trCaseRegExp(getRegExpStr(searchText));
     }
 
     for (let i = 0; i < searchIndexArr.length; i += 1) {
