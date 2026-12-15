@@ -33,12 +33,20 @@ How to switch a project to these assets: `docs/ops/fortunesheet-archive.md` in k
 
 ### Regenerating the assets
 
+Run this outside any git checkout: inside one, `git apply` resolves paths from the repo root,
+skips every file and still exits 0, so an unpatched core would be packed.
+
 ```bash
+set -e
+PATCH=/path/to/karahan-excel/frontend/patches/@fortune-sheet+core+1.0.4.patch
+cd "$(mktemp -d)"
 npm pack @fortune-sheet/core@1.0.4 @fortune-sheet/react@1.0.4 \
   @fortune-sheet/formula-parser@0.2.13 @corbe30/fortune-excel@2.3.4
 mkdir core && tar -xzf fortune-sheet-core-1.0.4.tgz -C core
-# the dist patch lives in karahan-excel: frontend/patches/@fortune-sheet+core+1.0.4.patch
-(cd core/package && git apply -p4 /path/to/@fortune-sheet+core+1.0.4.patch)
+(cd core/package && git apply -p4 "$PATCH")
+grep -q 'PATCH(karahan-excel)' core/package/dist/index.js
+grep -q 'PATCH(karahan-excel)' core/package/dist/index.esm.js
+rm fortune-sheet-core-1.0.4.tgz
 mkdir out && npm pack --ignore-scripts --pack-destination out ./core/package
 mv out/fortune-sheet-core-1.0.4.tgz fortune-sheet-core-1.0.4-karahan.1.tgz
 sha256sum fortune-sheet-core-1.0.4-karahan.1.tgz fortune-sheet-react-1.0.4.tgz \
